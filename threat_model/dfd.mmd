@@ -1,0 +1,20 @@
+flowchart LR
+    E1([E1 Клієнт: браузер або HTTP-клієнт]):::ext
+    subgraph TB1[Межа довіри: хост, 127.0.0.1:8080]
+        P1[P1 Проксі nginx]
+        D3[(D3 Журнал контейнера, stdout)]
+    end
+    subgraph TB2[Межа довіри: ізольована мережа стенда]
+        P2[P2 Застосунок Flask на Tornado, порт 5050]
+        subgraph TB3[Межа довіри: файлова система контейнера]
+            D1[(D1 SQLite test.db: user, customer)]
+            D2[(D2 Каталог завантажень Files)]
+        end
+    end
+    E1 <-->|F1 HTTP: JSON, JWT в Authorization, файли DOCX і YAML| P1
+    P1 <-->|F2 HTTP без змін, Host від клієнта| P2
+    P2 <-->|F3 SQL-запит, рядки таблиць| D1
+    P2 <-->|F4 запис і читання файлу| D2
+    P2 -->|F5 вивід print| D3
+
+    classDef ext fill:#eee,stroke:#333;

@@ -15,6 +15,7 @@
 | `target/` | ціль аудиту; на етапі 4 тут вносяться виправлення |
 | `proxy/` | nginx, єдина точка доступу до стенда з хоста |
 | `docker-compose.yml` | стенд: `proxy`, `vulnapp` |
+| `threat_model/` | DFD, матриця STRIDE за елементами, оцінки CVSS, реєстр ризиків |
 
 Мережа `isolated` має `internal: true`: `vulnapp` не має маршруту назовні.
 Хост бачить застосунок лише через `proxy`, підключений до обох мереж.
@@ -27,4 +28,10 @@ docker compose up -d --build
 docker compose ps
 curl -s http://127.0.0.1:8080/ | head -20
 docker compose down
+```
+
+## Модель загроз
+
+```bash
+cd threat_model && python3 scoring.py
 ```
