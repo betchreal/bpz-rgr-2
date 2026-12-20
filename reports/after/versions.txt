@@ -1,0 +1,6 @@
+bandit 1.7.10
+semgrep 1.190.0
+semgrep-rules bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3
+pip-audit 2.7.3
+cyclonedx-py 4.6.1
+gitleaks v8.21.2

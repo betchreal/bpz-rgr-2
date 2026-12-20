@@ -1,5 +1,6 @@
 from flask import session, Flask, jsonify, request, Response, render_template, render_template_string, url_for
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import text
 import jwt
 from jwt.exceptions import DecodeError, MissingRequiredClaimError, InvalidKeyError
 import json
@@ -93,11 +94,6 @@ def verify_jwt(token):
         print('Claim required is missing: {0}'.format(e))
         return False
 
-def insecure_verify(token):
-    decoded = jwt.decode(token, verify = False)
-    print(decoded)
-    return True
-
 @app.errorhandler(404)
 def pnf(e):
     template = '''<html>
@@ -106,12 +102,12 @@ def pnf(e):
     </head>
     <body>
     <h1>Oops that page doesn't exist!!</h1>
-    <h3>%s</h3>
+    <h3>{{ url }}</h3>
     </body>
     </html>
-    ''' % request.url
+    '''
 
-    return render_template_string(template, dir = dir, help = help, locals = locals),404
+    return render_template_string(template, url = request.url),404
 
 def has_no_empty_params(rule):
     default = rule.defaults if rule.defaults is not None else ()
@@ -224,7 +220,7 @@ def get_customer(cust_id):
     if not token:
         return jsonify({'Error': 'Not Authenticated!'}), 403
     else:
-        if not insecure_verify(token):
+        if not verify_jwt(token):
             return jsonify({'Error': 'Invalid Token'}), 403
         else:
             if cust_id:
@@ -257,28 +253,13 @@ def search_customer():
             if content:
                 try:
                     search_term = content['search']
-                    print(search_term)
-                    str_query = "SELECT first_name, last_name, username FROM customer WHERE username = '%s';" % search_term
-                    # mycust = Customer.query.filter_by(username = search_term).first()
-                    # return jsonify({'Customer': mycust.username, 'First Name': mycust.first_name}),200
-
-                    search_query = db.engine.execute(str_query)
+                    str_query = text("SELECT first_name, last_name, username FROM customer WHERE username = :username")
+                    search_query = db.engine.execute(str_query, username = search_term)
                     for result in search_query:
                         results.append(list(result))
-                    print(results)
                     return jsonify(results),200
-                except Exception as e:
-                    template = '''<html>
-                        <head>
-                        <title>Error</title>
-                        </head>
-                        <body>
-                        <h1>Oops Error Occurred</h1>
-                        <h3>%s</h3>
-                        </body>
-                        </html>
-                        ''' % str(e)
-                    return render_template_string(template, dir=dir, help=help, locals=locals), 404
+                except Exception:
+                    return jsonify({'Error': 'Invalid request'}),400
 
 
 @app.route("/xxe")
@@ -326,7 +307,7 @@ def yaml_hammer():
         with open(file_path, 'r') as yfile:
             y = yfile.read()
 
-        ydata = yaml.load(y)
+        ydata = yaml.safe_load(y)
 
     return render_template('view.html', name = json.dumps(ydata))
 

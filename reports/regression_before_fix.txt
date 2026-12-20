@@ -1,0 +1,116 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.9.6, pytest-8.4.2, pluggy-1.6.0 -- /Users/betchreal/WebstormProjects/bpz-rgr-2/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /Users/betchreal/WebstormProjects/bpz-rgr-2
+collecting ... collected 5 items
+
+tests/test_regression.py::test_sqli_search FAILED                        [ 20%]
+tests/test_regression.py::test_ssti_404 FAILED                           [ 40%]
+tests/test_regression.py::test_reflected_xss_404 FAILED                  [ 60%]
+tests/test_regression.py::test_yaml_deserialization FAILED               [ 80%]
+tests/test_regression.py::test_jwt_signature FAILED                      [100%]
+
+=================================== FAILURES ===================================
+_______________________________ test_sqli_search _______________________________
+
+base = 'http://127.0.0.1:8080'
+token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ3ZTQ1IiwiaWF0IjoxNzk3Nzc0NjA4LCJ1c2VyIjoiYWRtaW4iLCJleHAiOjE3OTc3ODkwMDgsIm5iZiI6MTc5Nzc3NDYwOH0.G4Mn0QY92zrkT8ciRUDmdlD5v58cwW6PU_JRcCtuvXE'
+
+    def test_sqli_search(base, token):
+        headers = {"Authorization": token}
+        injected = requests.post(base + "/search", headers=headers,
+                                 json={"search": SQLI}, timeout=5)
+>       assert "admin123" not in injected.text
+E       assert 'admin123' not in '[\n  [\n   ... 1\n  ]\n]\n'
+E         
+E         'admin123' is contained here:
+E           [
+E             [
+E               "admin", 
+E               "admin123", 
+E               1
+E             ]
+E           ]
+
+tests/test_regression.py:25: AssertionError
+________________________________ test_ssti_404 _________________________________
+
+    def test_ssti_404():
+        _, body = raw_get("/{{1337*1337}}")
+>       assert "1787569" not in body
+E       AssertionError: assert '1787569' not in '<html>\n   .../html>\n    '
+E         
+E         '1787569' is contained here:
+E           <html>
+E               <head>
+E               <title>Error</title>
+E               </head>
+E               <body>...
+E         
+E         ...Full output truncated (6 lines hidden), use '-vv' to show
+
+tests/test_regression.py:33: AssertionError
+____________________________ test_reflected_xss_404 ____________________________
+
+    def test_reflected_xss_404():
+        _, body = raw_get("/<script>alert(1)</script>")
+>       assert "<script>alert(1)</script>" not in body
+E       AssertionError: assert '<script>alert(1)</script>' not in '<html>\n   .../html>\n    '
+E         
+E         '<script>alert(1)</script>' is contained here:
+E           <html>
+E               <head>
+E               <title>Error</title>
+E               </head>
+E               <body>...
+E         
+E         ...Full output truncated (5 lines hidden), use '-vv' to show
+
+tests/test_regression.py:40: AssertionError
+__________________________ test_yaml_deserialization ___________________________
+
+base = 'http://127.0.0.1:8080'
+
+    def test_yaml_deserialization(base):
+        payload = '!!python/object/apply:subprocess.check_output [["id"]]'
+        attack = requests.post(base + "/yaml_hammer",
+                               files={"file": ("rce.yml", payload)}, timeout=10)
+>       assert "uid=0(root)" not in attack.text
+E       AssertionError: assert 'uid=0(root)' not in '<html>\n<he...dy>\n</html>'
+E         
+E         'uid=0(root)' is contained here:
+E           <html>
+E           <head>
+E               <title>Website</title>
+E           <style>
+E           @import url(http://fonts.googleapis.com/css?family=Amatic+SC:700);...
+E         
+E         ...Full output truncated (35 lines hidden), use '-vv' to show
+
+tests/test_regression.py:49: AssertionError
+______________________________ test_jwt_signature ______________________________
+
+base = 'http://127.0.0.1:8080'
+token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ3ZTQ1IiwiaWF0IjoxNzk3Nzc0NjA4LCJ1c2VyIjoiYWRtaW4iLCJleHAiOjE3OTc3ODkwMDgsIm5iZiI6MTc5Nzc3NDYwOH0.G4Mn0QY92zrkT8ciRUDmdlD5v58cwW6PU_JRcCtuvXE'
+
+    def test_jwt_signature(base, token):
+        forged = requests.get(base + "/get/1",
+                              headers={"Authorization": FORGED_JWT}, timeout=5)
+>       assert forged.status_code != 200
+E       assert 200 != 200
+E        +  where 200 = <Response [200]>.status_code
+
+tests/test_regression.py:58: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.9/site-packages/urllib3/__init__.py:35
+  /Users/betchreal/WebstormProjects/bpz-rgr-2/.venv/lib/python3.9/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_regression.py::test_sqli_search - assert 'admin123' not in ...
+FAILED tests/test_regression.py::test_ssti_404 - AssertionError: assert '1787...
+FAILED tests/test_regression.py::test_reflected_xss_404 - AssertionError: ass...
+FAILED tests/test_regression.py::test_yaml_deserialization - AssertionError: ...
+FAILED tests/test_regression.py::test_jwt_signature - assert 200 != 200
+========================= 5 failed, 1 warning in 0.12s =========================
