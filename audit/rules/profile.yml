@@ -1,0 +1,84 @@
+rules:
+  - id: jinja-safe-filter
+    languages: [generic]
+    severity: ERROR
+    message: "Фільтр |safe вимикає автоекранування Jinja2: можливий XSS (CWE-79)"
+    metadata:
+      cwe: "CWE-79"
+    paths:
+      include: ["*.html"]
+    pattern-regex: '\{\{[^}]*\|\s*safe[^}]*\}\}'
+  - id: jinja-autoescape-disabled
+    languages: [generic]
+    severity: ERROR
+    message: "Блок autoescape false вимикає екранування Jinja2: можливий XSS (CWE-79)"
+    metadata:
+      cwe: "CWE-79"
+    paths:
+      include: ["*.html"]
+    pattern-regex: '\{%-?\s*autoescape\s+false'
+  - id: template-text-from-formatted-string
+    languages: [python]
+    severity: ERROR
+    message: "Текст шаблону формується форматуванням рядка: дані потрапляють у шаблон як код (CWE-1336, CWE-79)"
+    metadata:
+      cwe: "CWE-1336"
+    patterns:
+      - pattern-either:
+          - pattern: flask.render_template_string($T % $X, ...)
+          - pattern: flask.render_template_string($T.format(...), ...)
+          - pattern: flask.render_template_string(f"...", ...)
+          - pattern: flask.render_template_string($A + $B, ...)
+          - patterns:
+              - pattern: flask.render_template_string($V, ...)
+              - pattern-either:
+                  - pattern-inside: |
+                      $V = $T % $X
+                      ...
+                  - pattern-inside: |
+                      $V = $T.format(...)
+                      ...
+                  - pattern-inside: |
+                      $V = f"..."
+                      ...
+  - id: sql-text-from-formatted-string
+    languages: [python]
+    severity: ERROR
+    message: "Текст SQL-запиту формується форматуванням рядка: SQL-ін’єкція (CWE-89)"
+    metadata:
+      cwe: "CWE-89"
+    patterns:
+      - pattern-either:
+          - pattern: $DB.execute($T % $X, ...)
+          - pattern: $DB.execute($T.format(...), ...)
+          - pattern: $DB.execute(f"...", ...)
+          - patterns:
+              - pattern: $DB.execute($V, ...)
+              - pattern-either:
+                  - pattern-inside: |
+                      $V = $T % $X
+                      ...
+                  - pattern-inside: |
+                      $V = $T.format(...)
+                      ...
+                  - pattern-inside: |
+                      $V = f"..."
+                      ...
+  - id: xml-document-parsing-review
+    languages: [python]
+    severity: WARNING
+    message: "Розбір XML-документа: перевірте, що парсер не розв’язує зовнішні сутності (CWE-611)"
+    metadata:
+      cwe: "CWE-611"
+    pattern-either:
+      - pattern: docx.Document(...)
+      - pattern: lxml.etree.parse(...)
+      - pattern: lxml.etree.fromstring(...)
+      - pattern: lxml.etree.XMLParser(...)
+  - id: pyjwt-legacy-decode-without-verification
+    languages: [python]
+    severity: ERROR
+    message: "jwt.decode з verify=False (API PyJWT 1.x) не перевіряє підпис токена (CWE-347)"
+    metadata:
+      cwe: "CWE-347"
+    pattern: jwt.decode(..., verify=False, ...)

@@ -14,8 +14,10 @@
 |---|---|
 | `target/` | ціль аудиту; на етапі 4 тут вносяться виправлення |
 | `proxy/` | nginx, єдина точка доступу до стенда з хоста |
-| `docker-compose.yml` | стенд: `proxy`, `vulnapp` |
+| `docker-compose.yml` | стенд: `proxy`, `vulnapp`; сервіс `audit` |
 | `threat_model/` | DFD, матриця STRIDE за елементами, оцінки CVSS, реєстр ризиків |
+| `audit/` | образ зі сканерами, власні правила Semgrep, скрипт прогону |
+| `reports/before`, `reports/after` | звіти сканерів до і після виправлень |
 
 Мережа `isolated` має `internal: true`: `vulnapp` не має маршруту назовні.
 Хост бачить застосунок лише через `proxy`, підключений до обох мереж.
@@ -35,3 +37,15 @@ docker compose down
 ```bash
 cd threat_model && python3 scoring.py
 ```
+
+## Автоматизований аналіз
+
+```bash
+docker compose run --rm --build audit before
+docker compose run --rm --build audit after
+```
+
+SAST – Bandit і Semgrep: набори правил реєстру `semgrep-rules` (python, dockerfile, html,
+generic/secrets) на зафіксованому коміті та власні правила `audit/rules`. SCA – pip-audit
+і SBOM CycloneDX по `target/app/requirements.txt`, секрети – gitleaks.
+Звіти й версії інструментів пишуться в `reports/<стан>/`.

@@ -15,6 +15,13 @@ services:
     container_name: bpz2-vulnapp
     networks: [isolated]
     restart: "no"
+  audit:
+    build: ./audit
+    volumes:
+      - ./:/work
+    working_dir: /work
+    entrypoint: ["bash", "audit/run_audit.sh"]
+    profiles: ["audit"]
 networks:
   front:
   isolated:
