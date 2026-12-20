@@ -1,0 +1,21 @@
+name: bpz-rgr-2
+services:
+  proxy:
+    image: nginx:1.27-alpine
+    container_name: bpz2-proxy
+    ports:
+      - "127.0.0.1:${VULNAPP_PORT:-8080}:8080"
+    volumes:
+      - ./proxy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [front, isolated]
+    depends_on: [vulnapp]
+    restart: "no"
+  vulnapp:
+    build: ./target
+    container_name: bpz2-vulnapp
+    networks: [isolated]
+    restart: "no"
+networks:
+  front:
+  isolated:
+    internal: true
